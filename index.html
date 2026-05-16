@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lista da Casa Nova 🏠</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F5F0;
+    --card: #FFFFFF;
+    --text: #1A1A1A;
+    --text-muted: #888880;
+    --border: #E5E2DA;
+    --accent: #2A6B4F;
+    --accent-light: #EAF3EE;
+    --danger: #C0392B;
+    --radius: 14px;
+  }
+
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 5rem; }
+
+  header { background: var(--accent); color: #fff; padding: 2.5rem 1.5rem 2rem; text-align: center; }
+  header h1 { font-family: 'DM Serif Display', serif; font-size: 2rem; font-weight: 400; margin-bottom: .4rem; }
+  header p { font-size: .88rem; opacity: .75; margin-bottom: 1.5rem; }
+
+  .progress-wrap { max-width: 420px; margin: 0 auto; }
+  .progress-info { display: flex; justify-content: space-between; font-size: .8rem; opacity: .85; margin-bottom: 6px; }
+  .progress-bar { height: 6px; background: rgba(255,255,255,.25); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #fff; border-radius: 99px; transition: width .4s ease; }
+
+  .totals-bar { background: var(--card); border-bottom: 1px solid var(--border); padding: .75rem 1.5rem; display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; font-size: .85rem; color: var(--text-muted); }
+  .totals-bar strong { color: var(--accent); }
+
+  .filters { display: flex; gap: 8px; overflow-x: auto; padding: .9rem 1rem; scrollbar-width: none; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter-btn { flex-shrink: 0; padding: 6px 14px; border-radius: 99px; border: 1.5px solid var(--border); background: transparent; font-family: 'DM Sans', sans-serif; font-size: .8rem; color: var(--text-muted); cursor: pointer; transition: all .15s; white-space: nowrap; }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+
+  .content { max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem; }
+
+  .section { margin-bottom: 1.75rem; }
+  .section-header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+  .section-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .section-title-text { font-size: .85rem; font-weight: 600; flex: 1; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+  .section-count { font-size: .75rem; color: var(--text-muted); white-space: nowrap; }
+
+  .item-list { border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius); overflow: hidden; }
+
+  .item { background: var(--card); border-bottom: 1px solid var(--border); transition: background .1s; }
+  .item:last-child { border-bottom: none; }
+  .item.checked { background: var(--accent-light); }
+  .item.checked .item-name-input { text-decoration: line-through; color: var(--text-muted); }
+
+  .item-main { display: flex; align-items: center; gap: 10px; padding: 11px 14px 6px; }
+  .checkbox { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all .15s; background: #fff; cursor: pointer; }
+  .item.checked .checkbox { background: var(--accent); border-color: var(--accent); }
+  .checkmark { display: none; width: 10px; height: 7px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translateY(-1px); }
+  .item.checked .checkmark { display: block; }
+
+  .item-name-input { flex: 1; border: none; background: transparent; font-family: 'DM Sans', sans-serif; font-size: .9rem; color: var(--text); outline: none; padding: 2px 4px; border-radius: 4px; transition: background .1s; }
+  .item-name-input:focus { background: rgba(0,0,0,.04); }
+  .item-name-input::placeholder { color: var(--text-muted); }
+
+  .btn-del { background: none; border: none; cursor: pointer; font-size: 1rem; color: #ddd; padding: 2px 6px; transition: color .15s; line-height: 1; flex-shrink: 0; }
+  .btn-del:hover { color: var(--danger); }
+
+  .item-extras { display: flex; gap: 8px; padding: 4px 14px 10px 44px; flex-wrap: wrap; }
+  .extra-field { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 140px; }
+  .extra-label { font-size: .72rem; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+  .extra-input { flex: 1; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-family: 'DM Sans', sans-serif; font-size: .8rem; color: var(--text); outline: none; background: var(--bg); transition: border .15s; min-width: 0; }
+  .extra-input:focus { border-color: var(--accent); }
+  .link-btn { font-size: .75rem; color: var(--accent); text-decoration: none; white-space: nowrap; }
+  .link-btn:hover { text-decoration: underline; }
+
+  .item-note-row { padding: 0 14px 8px 44px; }
+  .item-note-input { width: 100%; border: none; background: transparent; font-family: 'DM Sans', sans-serif; font-size: .75rem; color: var(--text-muted); outline: none; padding: 2px 4px; border-radius: 4px; }
+  .item-note-input:focus { background: rgba(0,0,0,.03); }
+  .item-note-input::placeholder { color: #bbb; }
+
+  .add-item-row { display: flex; gap: 8px; padding: 10px 14px; background: #fafaf8; border-top: 1px dashed var(--border); }
+  .add-input { flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-family: 'DM Sans', sans-serif; font-size: .85rem; outline: none; background: #fff; }
+  .add-input:focus { border-color: var(--accent); }
+  .add-btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 7px 14px; font-family: 'DM Sans', sans-serif; font-size: .85rem; cursor: pointer; white-space: nowrap; }
+  .add-btn:hover { opacity: .9; }
+
+  .add-cat-wrap { max-width: 720px; margin: 0 auto 2rem; padding: 0 1rem; }
+  .add-cat-card { background: var(--card); border: 1.5px dashed var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .add-cat-card label { font-size: .85rem; color: var(--text-muted); flex-shrink: 0; }
+  .add-cat-input { flex: 1; min-width: 160px; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-family: 'DM Sans', sans-serif; font-size: .85rem; outline: none; }
+  .add-cat-input:focus { border-color: var(--accent); }
+  .add-cat-btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 7px 16px; font-family: 'DM Sans', sans-serif; font-size: .85rem; cursor: pointer; }
+  .add-cat-btn:hover { opacity: .9; }
+
+  .toolbar { max-width: 720px; margin: 0 auto 1rem; padding: 0 1rem; display: flex; gap: 8px; flex-wrap: wrap; }
+  .tool-btn { padding: 7px 14px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card); font-family: 'DM Sans', sans-serif; font-size: .82rem; cursor: pointer; color: var(--text); transition: all .15s; }
+  .tool-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tool-btn.save { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tool-btn.save:hover { opacity: .9; }
+
+  @media (max-width: 500px) {
+    header h1 { font-size: 1.6rem; }
+    .content { padding: 1rem .6rem; }
+    .add-cat-wrap { padding: 0 .6rem; }
+    .toolbar { padding: 0 .6rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏠 Lista da Casa Nova</h1>
+  <p>Marque os itens comprados • Edite nomes • Adicione valores e links</p>
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="prog-text">0 itens comprados</span>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+</header>
+
+<div class="totals-bar">
+  <span>Total estimado: <strong id="total-all">R$ 0,00</strong></span>
+  <span>Já comprado: <strong id="total-done">R$ 0,00</strong></span>
+  <span>Falta comprar: <strong id="total-left">R$ 0,00</strong></span>
+</div>
+
+<div class="filters" id="filters"></div>
+<div class="content" id="sections"></div>
+
+<div class="add-cat-wrap">
+  <div class="add-cat-card">
+    <label>➕ Nova categoria:</label>
+    <input class="add-cat-input" id="new-cat-input" placeholder="Ex: Área de lazer, Quarto de hóspedes…" />
+    <button class="add-cat-btn" onclick="addCategory()">Adicionar</button>
+  </div>
+</div>
+
+<div class="toolbar">
+  <button class="tool-btn save" onclick="saveData()">💾 Salvar progresso</button>
+  <button class="tool-btn" onclick="loadData()">📂 Carregar salvo</button>
+  <button class="tool-btn" onclick="clearChecked()">↺ Desmarcar tudo</button>
+</div>
+
+<script>
+let categories = [
+  { id:"sala", label:"Móveis — sala", color:"#D85A30", items:[
+    {name:"Sofá", note:"2 ou 3 lugares", checked:false, value:"", link:""},
+    {name:"Mesa de centro", note:"", checked:false, value:"", link:""},
+    {name:"Rack ou painel para TV", note:"", checked:false, value:"", link:""},
+    {name:"Estante ou buffet", note:"Opcional", checked:false, value:"", link:""},
+    {name:"Tapete de sala", note:"", checked:false, value:"", link:""},
+    {name:"Luminária de chão ou mesa", note:"", checked:false, value:"", link:""},
+  ]},
+  { id:"quarto", label:"Móveis — quarto", color:"#7F77DD", items:[
+    {name:"Cama de casal", note:"Box + colchão", checked:false, value:"", link:""},
+    {name:"Guarda-roupa", note:"6 portas", checked:false, value:"", link:""},
+    {name:"Criado-mudo", note:"1 ou 2 unidades", checked:false, value:"", link:""},
+    {name:"Espelho de corpo inteiro", note:"", checked:false, value:"", link:""},
+    {name:"Cômoda ou penteadeira", note:"Opcional", checked:false, value:"", link:""},
+  ]},
+  { id:"cozinha_mov", label:"Móveis — cozinha", color:"#E9A400", items:[
+    {name:"Mesa de jantar", note:"Com 4 cadeiras", checked:false, value:"", link:""},
+    {name:"Armário de cozinha (aéreo e balcão)", note:"Se não vier de obra", checked:false, value:"", link:""},
+    {name:"Lixeira de cozinha", note:"Com pedal", checked:false, value:"", link:""},
+  ]},
+  { id:"eletro", label:"Eletrodomésticos", color:"#885ABD", items:[
+    {name:"Geladeira", note:"300–400L", checked:false, value:"", link:""},
+    {name:"Fogão", note:"4 bocas com forno", checked:false, value:"", link:""},
+    {name:"Micro-ondas", note:"20–30 litros", checked:false, value:"", link:""},
+    {name:"Máquina de lavar", note:"8–11kg", checked:false, value:"", link:""},
+    {name:"Chuveiro elétrico", note:"Verificar bitola do fio", checked:false, value:"", link:""},
+    {name:"Ar-condicionado ou ventilador", note:"Essencial no calor", checked:false, value:"", link:""},
+    {name:"Aspirador de pó", note:"", checked:false, value:"", link:""},
+    {name:"Ferro de passar", note:"Com vaporizador", checked:false, value:"", link:""},
+    {name:"Liquidificador", note:"", checked:false, value:"", link:""},
+    {name:"Cafeteira", note:"", checked:false, value:"", link:""},
+    {name:"Sanduicheira ou grill", note:"Opcional", checked:false, value:"", link:""},
+    {name:"Fritadeira air fryer", note:"Opcional", checked:false, value:"", link:""},
+  ]},
+  { id:"eletronicos", label:"Eletrônicos", color:"#378ADD", items:[
+    {name:"Televisão", note:"43'' a 55''", checked:false, value:"", link:""},
+    {name:"Roteador Wi-Fi", note:"Dual band", checked:false, value:"", link:""},
+    {name:"Régua elétrica (filtro de linha)", note:"Com proteção contra surto", checked:false, value:"", link:""},
+    {name:"Caixa de som bluetooth", note:"Opcional", checked:false, value:"", link:""},
+  ]},
+  { id:"utensilios", label:"Utensílios de cozinha", color:"#639922", items:[
+    {name:"Jogo de panelas", note:"5 a 7 peças", checked:false, value:"", link:""},
+    {name:"Frigideira antiaderente", note:"", checked:false, value:"", link:""},
+    {name:"Jogo de talheres", note:"24 peças", checked:false, value:"", link:""},
+    {name:"Aparelho de jantar", note:"Pratos rasos, fundos e sobremesa", checked:false, value:"", link:""},
+    {name:"Aparelho de xícaras", note:"Café e chá", checked:false, value:"", link:""},
+    {name:"Copos e taças", note:"Água, suco, vinho", checked:false, value:"", link:""},
+    {name:"Jogo de facas com suporte", note:"", checked:false, value:"", link:""},
+    {name:"Tábua de corte", note:"", checked:false, value:"", link:""},
+    {name:"Escorredor de louça", note:"", checked:false, value:"", link:""},
+    {name:"Escorredor de macarrão / peneira", note:"", checked:false, value:"", link:""},
+    {name:"Abridor de lata e saca-rolha", note:"", checked:false, value:"", link:""},
+    {name:"Pegadores, espátula, concha", note:"Kit utensílios", checked:false, value:"", link:""},
+    {name:"Tigelas / bowls", note:"Para preparo", checked:false, value:"", link:""},
+    {name:"Garrafa ou jarra de água", note:"", checked:false, value:"", link:""},
+    {name:"Potes para armazenamento", note:"Vidro ou plástico", checked:false, value:"", link:""},
+  ]},
+  { id:"cmb", label:"Cama, mesa e banho", color:"#1D9E75", items:[
+    {name:"Jogo de lençol casal", note:"2 jogos (trocar na lavagem)", checked:false, value:"", link:""},
+    {name:"Edredom ou cobertor", note:"", checked:false, value:"", link:""},
+    {name:"Travesseiros", note:"2 unidades", checked:false, value:"", link:""},
+    {name:"Protetor de colchão", note:"", checked:false, value:"", link:""},
+    {name:"Toalhas de banho", note:"4 unidades", checked:false, value:"", link:""},
+    {name:"Toalhas de rosto", note:"4 unidades", checked:false, value:"", link:""},
+    {name:"Toalha de piso (sair do banho)", note:"2 unidades", checked:false, value:"", link:""},
+    {name:"Pano de prato / toalha de cozinha", note:"4 a 6 unidades", checked:false, value:"", link:""},
+    {name:"Jogo americano ou toalha de mesa", note:"", checked:false, value:"", link:""},
+  ]},
+  { id:"banheiro", label:"Banheiro", color:"#2D9B9B", items:[
+    {name:"Espelho ou armário de banheiro", note:"", checked:false, value:"", link:""},
+    {name:"Tapete de banheiro", note:"", checked:false, value:"", link:""},
+    {name:"Lixeira de banheiro", note:"", checked:false, value:"", link:""},
+    {name:"Porta-shampoo de canto", note:"Para o box", checked:false, value:"", link:""},
+    {name:"Toalheiro de parede", note:"", checked:false, value:"", link:""},
+    {name:"Gancho atrás da porta", note:"", checked:false, value:"", link:""},
+    {name:"Escova sanitária com suporte", note:"", checked:false, value:"", link:""},
+    {name:"Porta-papel higiênico", note:"", checked:false, value:"", link:""},
+    {name:"Saboneteira e porta-escovas", note:"", checked:false, value:"", link:""},
+  ]},
+  { id:"limpeza", label:"Limpeza e lavanderia", color:"#BA7517", items:[
+    {name:"Vassoura e rodo", note:"", checked:false, value:"", link:""},
+    {name:"Mop ou esfregão", note:"", checked:false, value:"", link:""},
+    {name:"Balde", note:"", checked:false, value:"", link:""},
+    {name:"Cesto de roupa suja", note:"", checked:false, value:"", link:""},
+    {name:"Cabides", note:"Pacote com 20+", checked:false, value:"", link:""},
+    {name:"Varal de chão ou de parede", note:"", checked:false, value:"", link:""},
+    {name:"Tábua de passar roupa", note:"", checked:false, value:"", link:""},
+  ]},
+  { id:"org", label:"Organização", color:"#533C8B", items:[
+    {name:"Caixas organizadoras", note:"Para armários", checked:false, value:"", link:""},
+    {name:"Organizador de gaveta", note:"", checked:false, value:"", link:""},
+    {name:"Suporte para calçados", note:"", checked:false, value:"", link:""},
+    {name:"Prateleiras de parede", note:"", checked:false, value:"", link:""},
+    {name:"Porta-trecos para entrada", note:"Chaves, correspondência", checked:false, value:"", link:""},
+  ]},
+  { id:"office", label:"Home office", color:"#2A6B4F", items:[
+    {name:"Mesa de trabalho", note:"", checked:false, value:"", link:""},
+    {name:"Cadeira ergonômica", note:"Vale investir bem", checked:false, value:"", link:""},
+    {name:"Luminária de mesa", note:"", checked:false, value:"", link:""},
+  ]},
+  { id:"deco", label:"Decoração e cortinas", color:"#C4516A", items:[
+    {name:"Cortinas da sala", note:"", checked:false, value:"", link:""},
+    {name:"Cortina ou persiana do quarto", note:"Black-out é ideal", checked:false, value:"", link:""},
+    {name:"Quadros ou arte de parede", note:"", checked:false, value:"", link:""},
+    {name:"Vasos ou plantas", note:"", checked:false, value:"", link:""},
+    {name:"Porta-retratos", note:"", checked:false, value:"", link:""},
+  ]},
+];
+
+let activeFilter = "all";
+
+function parseBRL(s) {
+  if (!s) return null;
+  const n = parseFloat(s.replace(/\./g,"").replace(",","."));
+  return isNaN(n) ? null : n;
+}
+
+function fmtBRL(n) {
+  return n.toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+}
+
+function uniqueId() {
+  return "cat_" + Date.now() + Math.floor(Math.random()*1000);
+}
+
+function updateTotals() {
+  let all = 0, done = 0;
+  categories.forEach(cat => cat.items.forEach(it => {
+    const v = parseBRL(it.value);
+    if (v !== null) { all += v; if (it.checked) done += v; }
+  }));
+  document.getElementById("total-all").textContent = fmtBRL(all);
+  document.getElementById("total-done").textContent = fmtBRL(done);
+  document.getElementById("total-left").textContent = fmtBRL(all - done);
+}
+
+function updateProgress() {
+  const total = categories.reduce((s,c) => s + c.items.length, 0);
+  const done = categories.reduce((s,c) => s + c.items.filter(i=>i.checked).length, 0);
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById("prog-fill").style.width = pct+"%";
+  document.getElementById("prog-text").textContent = `${done} ${done===1?"item comprado":"itens comprados"}`;
+  document.getElementById("prog-pct").textContent = pct+"%";
+}
+
+function escH(s) {
+  return (s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+}
+
+function renderFilters() {
+  const bar = document.getElementById("filters");
+  bar.innerHTML = "";
+  const mk = (id, label) => {
+    const b = document.createElement("button");
+    b.className = "filter-btn" + (activeFilter===id?" active":"");
+    b.textContent = label;
+    b.onclick = () => { activeFilter = id; renderAll(); };
+    bar.appendChild(b);
+  };
+  mk("all","Todos");
+  categories.forEach(c => mk(c.id, c.label));
+}
+
+function renderSections() {
+  const sec = document.getElementById("sections");
+  sec.innerHTML = "";
+  categories.forEach((cat) => {
+    if (activeFilter !== "all" && activeFilter !== cat.id) return;
+    const done = cat.items.filter(i=>i.checked).length;
+    const wrap = document.createElement("div");
+    wrap.className = "section";
+
+    const hdr = document.createElement("div");
+    hdr.className = "section-header";
+    hdr.innerHTML = `<div class="section-dot" style="background:${cat.color}"></div>
+      <span class="section-title-text">${escH(cat.label)}</span>
+      <span class="section-count">${done}/${cat.items.length}</span>`;
+    wrap.appendChild(hdr);
+
+    const list = document.createElement("div");
+    list.className = "item-list";
+
+    cat.items.forEach((item, ii) => {
+      list.appendChild(buildItem(cat, item, ii));
+    });
+
+    // Linha adicionar item
+    const addRow = document.createElement("div");
+    addRow.className = "add-item-row";
+    const inp = document.createElement("input");
+    inp.className = "add-input";
+    inp.placeholder = "Novo item…";
+    inp.id = "new-item-" + cat.id;
+    inp.onkeydown = (e) => { if (e.key==="Enter") addItem(cat.id); };
+    const btn = document.createElement("button");
+    btn.className = "add-btn";
+    btn.textContent = "+ Adicionar";
+    btn.onclick = () => addItem(cat.id);
+    addRow.appendChild(inp);
+    addRow.appendChild(btn);
+    list.appendChild(addRow);
+
+    wrap.appendChild(list);
+    sec.appendChild(wrap);
+  });
+}
+
+function buildItem(cat, item, ii) {
+  const el = document.createElement("div");
+  el.className = "item" + (item.checked ? " checked" : "");
+
+  // Linha principal
+  const main = document.createElement("div");
+  main.className = "item-main";
+
+  const chk = document.createElement("div");
+  chk.className = "checkbox";
+  chk.innerHTML = '<div class="checkmark"></div>';
+  chk.onclick = () => toggleItem(cat.id, ii);
+
+  const nameInp = document.createElement("input");
+  nameInp.className = "item-name-input";
+  nameInp.value = item.name;
+  nameInp.placeholder = "Nome do item";
+  nameInp.oninput = () => { item.name = nameInp.value; };
+
+  const delBtn = document.createElement("button");
+  delBtn.className = "btn-del";
+  delBtn.title = "Remover item";
+  delBtn.textContent = "✕";
+  delBtn.onclick = () => removeItem(cat.id, ii);
+
+  main.appendChild(chk);
+  main.appendChild(nameInp);
+  main.appendChild(delBtn);
+  el.appendChild(main);
+
+  // Nota
+  const noteRow = document.createElement("div");
+  noteRow.className = "item-note-row";
+  const noteInp = document.createElement("input");
+  noteInp.className = "item-note-input";
+  noteInp.value = item.note;
+  noteInp.placeholder = "Observação (opcional)…";
+  noteInp.oninput = () => { item.note = noteInp.value; };
+  noteRow.appendChild(noteInp);
+  el.appendChild(noteRow);
+
+  // Extras: valor + link
+  const extras = document.createElement("div");
+  extras.className = "item-extras";
+
+  // Campo valor
+  const valField = document.createElement("div");
+  valField.className = "extra-field";
+  valField.innerHTML = `<span class="extra-label">💰 Valor (R$)</span>`;
+  const valInp = document.createElement("input");
+  valInp.className = "extra-input";
+  valInp.value = item.value;
+  valInp.placeholder = "0,00";
+  valInp.oninput = () => { item.value = valInp.value; updateTotals(); };
+  valField.appendChild(valInp);
+  extras.appendChild(valField);
+
+  // Campo link
+  const linkField = document.createElement("div");
+  linkField.className = "extra-field";
+  linkField.innerHTML = `<span class="extra-label">🔗 Link</span>`;
+  const linkInp = document.createElement("input");
+  linkInp.className = "extra-input";
+  linkInp.value = item.link;
+  linkInp.placeholder = "https://…";
+
+  const linkOpen = document.createElement("a");
+  linkOpen.className = "link-btn";
+  linkOpen.target = "_blank";
+  linkOpen.rel = "noopener";
+  linkOpen.style.display = item.link ? "inline" : "none";
+  linkOpen.textContent = "Abrir";
+  linkOpen.href = item.link;
+
+  linkInp.oninput = () => {
+    item.link = linkInp.value;
+    if (item.link) { linkOpen.href = item.link; linkOpen.style.display = "inline"; }
+    else { linkOpen.style.display = "none"; }
+  };
+
+  linkField.appendChild(linkInp);
+  linkField.appendChild(linkOpen);
+  extras.appendChild(linkField);
+
+  el.appendChild(extras);
+  return el;
+}
+
+function toggleItem(catId, ii) {
+  const cat = categories.find(c=>c.id===catId);
+  cat.items[ii].checked = !cat.items[ii].checked;
+  renderAll();
+}
+
+function removeItem(catId, ii) {
+  const cat = categories.find(c=>c.id===catId);
+  cat.items.splice(ii, 1);
+  renderAll();
+}
+
+function addItem(catId) {
+  const inp = document.getElementById("new-item-"+catId);
+  const name = inp.value.trim();
+  if (!name) return;
+  const cat = categories.find(c=>c.id===catId);
+  cat.items.push({name, note:"", checked:false, value:"", link:""});
+  inp.value = "";
+  renderAll();
+}
+
+function addCategory() {
+  const inp = document.getElementById("new-cat-input");
+  const label = inp.value.trim();
+  if (!label) return;
+  const colors = ["#C94B7B","#3A7DB5","#6A8A2A","#B55A00","#4A6FA5","#7A4FA5","#A55A3A"];
+  const color = colors[categories.length % colors.length];
+  categories.push({ id: uniqueId(), label, color, items: [] });
+  inp.value = "";
+  renderAll();
+}
+
+function clearChecked() {
+  if (!confirm("Desmarcar todos os itens?")) return;
+  categories.forEach(c => c.items.forEach(i => i.checked = false));
+  renderAll();
+}
+
+function saveData() {
+  try {
+    localStorage.setItem("lista_casa_nova_v2", JSON.stringify(categories));
+    alert("✅ Progresso salvo!\n\nPróxima vez que abrir este arquivo neste navegador, clique em 'Carregar salvo'.");
+  } catch(e) {
+    alert("Não foi possível salvar. Tente em outro navegador.");
+  }
+}
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem("lista_casa_nova_v2");
+    if (!saved) { alert("Nenhum progresso salvo encontrado."); return; }
+    if (!confirm("Carregar progresso salvo? O estado atual será substituído.")) return;
+    categories = JSON.parse(saved);
+    renderAll();
+    alert("✅ Progresso carregado!");
+  } catch(e) {
+    alert("Erro ao carregar. O arquivo salvo pode estar corrompido.");
+  }
+}
+
+function renderAll() {
+  renderFilters();
+  renderSections();
+  updateProgress();
+  updateTotals();
+}
+
+renderAll();
+</script>
+</body>
+</html>
